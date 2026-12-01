@@ -9,15 +9,19 @@ import 'package:admin_web/widgets/header.dart';
 import 'package:admin_web/widgets/side_menu.dart';
 import 'package:admin_web/widgets/text_widget.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:uuid/uuid.dart';
+
 import '../controllers/MenuController.dart' as menu;
+
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+
 import '../responsive.dart';
 
 class UploadProductForm extends StatefulWidget {
@@ -64,8 +68,28 @@ class _UploadProductFormState extends State<UploadProductForm> {
     });
     if (isValid) {
       _formKey.currentState!.save();
+      // if (_pickedImage == null) {
+      //   GlobalMethods.errorDialog(
+      //     subtitle: 'Please pick up an image',
+      //     context: context,
+      //   );
+      //   return;
+      // }
       final _uuid = const Uuid().v4();
       try {
+
+         setState(() {
+          _isLoading = true;
+        });
+        // final storageRef = FirebaseStorage.instance
+        //     .ref()
+        //     .child('productsImages')
+        //     .child('${_uuid}.jpg');
+        // final uploadTask = kIsWeb
+        //     ? storageRef.putData(webImage!)
+        //     : storageRef.putFile(_pickedImage!);
+        // final snapshot = await uploadTask;
+        // final imageUri = await snapshot.ref.getDownloadURL();
         await FirebaseFirestore.instance.collection('products').doc(_uuid).set({
           'id': _uuid,
           'title': _titleController.text,
@@ -89,7 +113,9 @@ class _UploadProductFormState extends State<UploadProductForm> {
         );
       } on FirebaseException catch (error) {
         GlobalMethods.errorDialog(
-            subtitle: '${error.message}', context: context);
+          subtitle: '${error.message}',
+          context: context,
+        );
         setState(() {
           _isLoading = false;
         });
@@ -105,7 +131,6 @@ class _UploadProductFormState extends State<UploadProductForm> {
       }
     }
   }
-
 
   void _clearForm() {
     isPiece = false;
@@ -130,10 +155,7 @@ class _UploadProductFormState extends State<UploadProductForm> {
       fillColor: scaffoldColor,
       border: InputBorder.none,
       focusedBorder: OutlineInputBorder(
-        borderSide: BorderSide(
-          color: color,
-          width: 1.0,
-        ),
+        borderSide: BorderSide(color: color, width: 1.0),
       ),
     );
     return Scaffold(
@@ -145,31 +167,26 @@ class _UploadProductFormState extends State<UploadProductForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (Responsive.isDesktop(context))
-              const Expanded(
-                child: SideMenu(),
-              ),
+              const Expanded(child: SideMenu()),
             Expanded(
               flex: 5,
               child: SingleChildScrollView(
                 child: Column(
                   children: [
-                    const SizedBox(
-                      height: 25,
-                    ),
+                    const SizedBox(height: 25),
                     Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: Header(
-                          fct: () {
-                            context
-                                .read<menu.MenuController>()
-                                .controlAddProductsMenu();
-                          },
-                          title: 'Add product',
-                          showTexField: false),
+                        fct: () {
+                          context
+                              .read<menu.MenuController>()
+                              .controlAddProductsMenu();
+                        },
+                        title: 'Add product',
+                        showTexField: false,
+                      ),
                     ),
-                    const SizedBox(
-                      height: 25,
-                    ),
+                    const SizedBox(height: 25),
                     Container(
                       width: size.width > 650 ? 650 : size.width,
                       color: Theme.of(context).cardColor,
@@ -187,9 +204,7 @@ class _UploadProductFormState extends State<UploadProductForm> {
                               color: color,
                               isTitle: true,
                             ),
-                            const SizedBox(
-                              height: 10,
-                            ),
+                            const SizedBox(height: 10),
                             TextFormField(
                               controller: _titleController,
                               key: const ValueKey('Title'),
@@ -201,9 +216,7 @@ class _UploadProductFormState extends State<UploadProductForm> {
                               },
                               decoration: inputDecoration,
                             ),
-                            const SizedBox(
-                              height: 20,
-                            ),
+                            const SizedBox(height: 20),
                             Row(
                               children: [
                                 Expanded(
@@ -212,16 +225,15 @@ class _UploadProductFormState extends State<UploadProductForm> {
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
-                                      mainAxisAlignment: MainAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.start,
                                       children: [
                                         TextWidget(
                                           text: 'Price in \$*',
                                           color: color,
                                           isTitle: true,
                                         ),
-                                        const SizedBox(
-                                          height: 10,
-                                        ),
+                                        const SizedBox(height: 10),
                                         SizedBox(
                                           width: 100,
                                           child: TextFormField(
@@ -236,7 +248,8 @@ class _UploadProductFormState extends State<UploadProductForm> {
                                             },
                                             inputFormatters: <TextInputFormatter>[
                                               FilteringTextInputFormatter.allow(
-                                                  RegExp(r'[0-9.]')),
+                                                RegExp(r'[0-9.]'),
+                                              ),
                                             ],
                                             decoration: inputDecoration,
                                           ),
@@ -250,18 +263,14 @@ class _UploadProductFormState extends State<UploadProductForm> {
                                         const SizedBox(height: 10),
                                         // Drop down menu code here
                                         _categoryDropDown(),
-        
-                                        const SizedBox(
-                                          height: 20,
-                                        ),
+
+                                        const SizedBox(height: 20),
                                         TextWidget(
                                           text: 'Measure unit*',
                                           color: color,
                                           isTitle: true,
                                         ),
-                                        const SizedBox(
-                                          height: 10,
-                                        ),
+                                        const SizedBox(height: 10),
                                         // Radio button code here
                                         Row(
                                           children: [
@@ -296,7 +305,7 @@ class _UploadProductFormState extends State<UploadProductForm> {
                                               activeColor: Colors.green,
                                             ),
                                           ],
-                                        )
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -307,61 +316,69 @@ class _UploadProductFormState extends State<UploadProductForm> {
                                   child: Padding(
                                     padding: const EdgeInsets.all(8.0),
                                     child: Container(
-                                        height: size.width > 650
-                                            ? 350
-                                            : size.width * 0.45,
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context)
-                                              .scaffoldBackgroundColor,
-                                          borderRadius:
-                                              BorderRadius.circular(12.0),
+                                      height: size.width > 650
+                                          ? 350
+                                          : size.width * 0.45,
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(context)
+                                            .scaffoldBackgroundColor,
+                                        borderRadius: BorderRadius.circular(
+                                          12.0,
                                         ),
-                                        child: _pickedImage == null
-                                            ? dottedBorder(color: color)
-                                            : ClipRRect(
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                                child: kIsWeb
-                                                    ? Image.memory(webImage!,
-                                                        fit: BoxFit.fill)
-                                                    : Image.file(_pickedImage!,
-                                                        fit: BoxFit.fill),
-                                              )),
+                                      ),
+                                      child: _pickedImage == null
+                                          ? dottedBorder(color: color)
+                                          : ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              child: kIsWeb
+                                                  ? Image.memory(
+                                                      webImage!,
+                                                      fit: BoxFit.fill,
+                                                    )
+                                                  : Image.file(
+                                                      _pickedImage!,
+                                                      fit: BoxFit.fill,
+                                                    ),
+                                            ),
+                                    ),
                                   ),
                                 ),
                                 Expanded(
-                                    flex: 1,
-                                    child: FittedBox(
-                                      child: Column(
-                                        children: [
-                                          TextButton(
-                                            onPressed: () {
-                                              setState(() {
-                                                _pickedImage = null;
-                                                webImage = null;
-                                              });
-                                            },
-                                            child: TextWidget(
-                                              text: 'Clear',
-                                              color: Colors.red,
-                                            ),
+                                  flex: 1,
+                                  child: FittedBox(
+                                    child: Column(
+                                      children: [
+                                        TextButton(
+                                          onPressed: () {
+                                            setState(() {
+                                              _pickedImage = null;
+                                              webImage = null;
+                                            });
+                                          },
+                                          child: TextWidget(
+                                            text: 'Clear',
+                                            color: Colors.red,
                                           ),
-                                          TextButton(
-                                            onPressed: () {},
-                                            child: TextWidget(
-                                              text: 'Update image',
-                                              color: Colors.blue,
-                                            ),
+                                        ),
+                                        TextButton(
+                                          onPressed: () {},
+                                          child: TextWidget(
+                                            text: 'Update image',
+                                            color: Colors.blue,
                                           ),
-                                        ],
-                                      ),
-                                    )),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                             Padding(
                               padding: const EdgeInsets.all(18.0),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceAround,
                                 children: [
                                   ButtonsWidget(
                                     onPressed: _clearForm,
@@ -379,7 +396,7 @@ class _UploadProductFormState extends State<UploadProductForm> {
                                   ),
                                 ],
                               ),
-                            )
+                            ),
                           ],
                         ),
                       ),
@@ -423,40 +440,31 @@ class _UploadProductFormState extends State<UploadProductForm> {
     }
   }
 
-  Widget dottedBorder({
-    required Color color,
-  }) {
+  Widget dottedBorder({required Color color}) {
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: DottedBorder(
-          dashPattern: const [6.7],
-          borderType: BorderType.RRect,
-          color: color,
-          radius: const Radius.circular(12),
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.image_outlined,
-                  color: color,
-                  size: 50,
-                ),
-                const SizedBox(
-                  height: 20,
-                ),
-                TextButton(
-                    onPressed: (() {
-                      _pickImage();
-                    }),
-                    child: TextWidget(
-                      text: 'Choose an image',
-                      color: Colors.blue,
-                    ))
-              ],
-            ),
-          )),
+        dashPattern: const [6.7],
+        borderType: BorderType.RRect,
+        color: color,
+        radius: const Radius.circular(12),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(Icons.image_outlined, color: color, size: 50),
+              const SizedBox(height: 20),
+              TextButton(
+                onPressed: (() {
+                  _pickImage();
+                }),
+                child: TextWidget(text: 'Choose an image', color: Colors.blue),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -467,59 +475,30 @@ class _UploadProductFormState extends State<UploadProductForm> {
       child: Padding(
         padding: const EdgeInsets.all(8.0),
         child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
+          child: DropdownButton<String>(
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w600,
+              fontSize: 18,
+            ),
+            value: _catValue,
+            onChanged: (value) {
+              setState(() {
+                _catValue = value!;
+              });
+              print(_catValue);
+            },
+            hint: const Text('Select a category'),
+            items: const [
+              DropdownMenuItem(value: 'Vegetables', child: Text('Vegetables')),
+              DropdownMenuItem(value: 'Fruits', child: Text('Fruits')),
+              DropdownMenuItem(value: 'Grains', child: Text('Grains')),
+              DropdownMenuItem(value: 'Nuts', child: Text('Nuts')),
+              DropdownMenuItem(value: 'Herbs', child: Text('Herbs')),
+              DropdownMenuItem(value: 'Spices', child: Text('Spices')),
+            ],
           ),
-          value: _catValue,
-          onChanged: (value) {
-            setState(() {
-              _catValue = value!;
-            });
-            print(_catValue);
-          },
-          hint: const Text('Select a category'),
-          items: const [
-            DropdownMenuItem(
-              value: 'Vegetables',
-              child: Text(
-                'Vegetables',
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'Fruits',
-              child: Text(
-                'Fruits',
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'Grains',
-              child: Text(
-                'Grains',
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'Nuts',
-              child: Text(
-                'Nuts',
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'Herbs',
-              child: Text(
-                'Herbs',
-              ),
-            ),
-            DropdownMenuItem(
-              value: 'Spices',
-              child: Text(
-                'Spices',
-              ),
-            )
-          ],
-        )),
+        ),
       ),
     );
   }

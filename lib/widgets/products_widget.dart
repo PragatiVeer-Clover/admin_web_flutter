@@ -1,3 +1,5 @@
+import 'package:admin_web/services/global_method.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../services/utils.dart';
@@ -6,13 +8,64 @@ import 'text_widget.dart';
 class ProductWidget extends StatefulWidget {
   const ProductWidget({
     super.key,
+    required this.id,
   });
 
+  final String id;
   @override
   _ProductWidgetState createState() => _ProductWidgetState();
 }
 
 class _ProductWidgetState extends State<ProductWidget> {
+
+ bool _isLoading = false;
+  String title = '';
+  String productCat = '';
+  String? imageUrl;
+  String price = '0.0';
+  double salePrice = 0.0;
+  bool isOnSale = false;
+  bool isPiece = false;
+
+
+  @override
+  void initState() {
+    getUserData();
+    super.initState();
+  }
+   Future<void> getUserData() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final DocumentSnapshot productsDoc = await FirebaseFirestore.instance
+          .collection('products')
+          .doc(widget.id)
+          .get();
+      if (productsDoc == null) {
+        return;
+      } else {
+        title = productsDoc.get('title');
+        productCat = productsDoc.get('productCategoryName');
+        imageUrl = productsDoc.get('imageUrl');
+        price = productsDoc.get('price');
+        salePrice = productsDoc.get('salePrice');
+        isOnSale = productsDoc.get('isOnSale');
+        isPiece = productsDoc.get('isPiece');
+      }
+    } catch (error) {
+      setState(() {
+        _isLoading = false;
+      });
+      GlobalMethods.errorDialog(subtitle: '$error', context: context);
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     Size size = Utils(context).getScreenSize;
@@ -70,7 +123,9 @@ class _ProductWidgetState extends State<ProductWidget> {
                 Row(
                   children: [
                     TextWidget(
-                      text: '\$1.99',
+                      text: isOnSale
+                          ? '\$${salePrice.toStringAsFixed(2)}'
+                          : '\$$price',
                       color: color,
                       textSize: 18,
                     ),
@@ -80,14 +135,14 @@ class _ProductWidgetState extends State<ProductWidget> {
                     Visibility(
                         visible: true,
                         child: Text(
-                          '\$3.89',
+                          '\$$price',
                           style: TextStyle(
                               decoration: TextDecoration.lineThrough,
                               color: color),
                         )),
                     const Spacer(),
                     TextWidget(
-                      text: '1Kg',
+                      text: isPiece ? 'Piece' : '1Kg',
                       color: color,
                       textSize: 18,
                     ),
@@ -97,7 +152,7 @@ class _ProductWidgetState extends State<ProductWidget> {
                   height: 2,
                 ),
                 TextWidget(
-                  text: 'Title',
+                  text: title,
                   color: color,
                   textSize: 24,
                   isTitle: true,
